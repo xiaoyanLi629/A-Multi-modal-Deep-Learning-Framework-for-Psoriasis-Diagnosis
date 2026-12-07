@@ -18,10 +18,12 @@
 
 <picture>
   <source srcset="docs/assets/hero.webp" type="image/webp">
-  <img src="docs/assets/hero.gif" alt="Animated bar chart of test accuracy for seven modality combinations. The four combinations that include infrared spectra are highlighted: spectra alone reach 84.0 percent and the two best combinations 92.0 percent." width="720">
+  <img src="docs/assets/hero.gif" alt="Animated explainer in four parts. First, a schematic fingertip from which a nail clipping is taken, and the question whether fingernails that look unaffected already differ between psoriatic arthritis and psoriasis. Second, the three kinds of data for one patient: an SEM image of the nail surface, an infrared spectrum and five clinical variables. Third, the PsACasNet architecture: three encoders whose outputs are fused in two stages, 80 values to 32 and then 48 values to one probability. Fourth, Table II of the paper as rows of 25 dots for the seven modality combinations: spectra alone 84.0 percent, the two best pairs 92.0 percent, all three 88.0 percent." width="720">
 </picture>
 
-<sub>Test accuracy of the seven modality combinations on 25 patients, redrawn from Table II of the paper.</sub>
+<sub>The question, the data, the model and the result (Table II of the paper, 25 test patients). The SEM image, the spectrum and the example clinical values are those printed in Figure 1 of the paper; the fingertip and the shapes of the networks are schematic.</sub>
+
+<sub>The <a href="https://lixiaoyan629.com/projects/psoriasis/">project page</a> has the interactive figures: a switchboard of the seven modality combinations and a map of the five spectral features on the spectrum.</sub>
 
 </div>
 
@@ -76,6 +78,22 @@ flowchart LR
 </div>
 
 According to the paper, a two-layer network encodes the clinical values (5 to 32 to 16 units) and a three-layer network the spectral features (5 to 64 to 32 to 16 units). EfficientNet-B0, pretrained on ImageNet, encodes the SEM image, and an attention step weights the 1,280-dimensional vector before it is reduced to 64 values. In stage 1 the spectral and image vectors (16 + 64 = 80 values) are fused into a 32-dimensional representation, and in stage 2 that representation is combined with the clinical vector to give the prediction. The order is a design choice motivated by a molecular-to-clinical progression. The ablation tests whether adding modalities helps; it does not compare this fusion order with alternatives.
+
+<div align="center">
+  <picture>
+    <source srcset="docs/assets/image_encoder.webp" type="image/webp">
+    <img src="docs/assets/image_encoder.gif" alt="Animation of the image encoder: an SEM image of a nail surface passes through EfficientNet-B0, drawn as four stacks of progressively coarser feature maps, is pooled to a grid of 1,280 cells, weighted by an attention step and reduced by a linear layer to 64 cells." width="720">
+  </picture>
+  <br><sub>The image encoder (Section II-D, Equations 4 to 6). The SEM image is the one printed in Figure 1 of the paper; the feature maps, the shading of the cells and the attention weights are schematic.</sub>
+</div>
+
+<div align="center">
+  <picture>
+    <source srcset="docs/assets/fusion.webp" type="image/webp">
+    <img src="docs/assets/fusion.gif" alt="Animation of the two fusion stages: a column of 80 cells, 64 from the image and 16 from the spectrum, narrows to 48 and then 32 cells; 16 clinical cells join them to make 48, which narrow to 24, 8 and 1, ending in a sigmoid and a probability of PsA or PsO." width="720">
+  </picture>
+  <br><sub>The two fusion stages, one cell per feature, with the widths given in Equation 7 and Figure 1 of the paper: 80 to 48 to 32 in stage 1, then 32 + 16 = 48 to 24 to 8 to 1 in stage 2. The shading of the cells is schematic.</sub>
+</div>
 
 The paper reports training with Adam (learning rate 1e-4) and cosine annealing, batch size 8, up to 200 epochs with early stopping (patience 20), and a loss that adds L2 and attention regularisation to binary cross-entropy.
 

@@ -1,502 +1,237 @@
-# Hierarchical Multimodal Fusion Network for Psoriatic Condition Classification
+<div align="center">
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-1.12+-ee4c2c.svg)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+# PsACasNet
 
-A comprehensive deep learning framework for classifying Psoriatic Arthritis (PSA) and Psoriasis (PSO) using hierarchical multimodal fusion of clinical, spectroscopic, and microscopic imaging data.
+**Separating psoriatic arthritis from psoriasis with unaffected fingernails: a multi-modal network over clinical indicators, infrared spectra and electron microscopy**
 
-## 🎯 Project Overview
+<p>
+  <a href="https://doi.org/10.1109/BIBM66473.2025.11357204"><img alt="Venue: IEEE BIBM 2025" src="https://img.shields.io/badge/IEEE%20BIBM-2025-1f6feb"></a>
+  <a href="https://doi.org/10.1109/BIBM66473.2025.11357204"><img alt="DOI 10.1109/BIBM66473.2025.11357204" src="https://img.shields.io/badge/DOI-10.1109%2FBIBM66473.2025.11357204-00629b"></a>
+  <img alt="Language: Python" src="https://img.shields.io/badge/language-Python-3776ab">
+  <img alt="Framework: PyTorch" src="https://img.shields.io/badge/framework-PyTorch-ee4c2c">
+</p>
 
-This research project implements a novel biologically-inspired hierarchical fusion architecture that integrates three heterogeneous data modalities:
-- **Clinical Data**: Demographic and disease severity measurements (Gender, Age, BMI, PASI, BSA)
-- **Spectral Data**: Infrared spectroscopy molecular biomarkers (protein structure, oxidative stress markers)
-- **Image Data**: Scanning Electron Microscopy (SEM) tissue morphology at 5000× magnification
+<p>
+  <a href="https://lixiaoyan629.com/projects/psoriasis/"><img alt="Project page" src="https://img.shields.io/badge/Project%20page-lixiaoyan629.com-f277c8?style=for-the-badge"></a>
+  <a href="https://doi.org/10.1109/BIBM66473.2025.11357204"><img alt="Paper" src="https://img.shields.io/badge/Paper-IEEE%20Xplore-1f6feb?style=for-the-badge"></a>
+</p>
 
-### Key Achievements
-- 🏆 **92.0% Classification Accuracy** (Clinical+Spectral and Spectral+Image configurations)
-- 🎯 **0.993 AUC Score** (Clinical+Spectral configuration)
-- 🔬 **Systematic Ablation Study** across 7 model configurations
-- 📊 **Interpretable Attention Mechanisms** for clinical validation
-- 🧬 **SHAP Analysis** revealing molecular biomarker importance
+<picture>
+  <source srcset="docs/assets/hero.webp" type="image/webp">
+  <img src="docs/assets/hero.gif" alt="Animated bar chart of test accuracy for seven modality combinations. The four combinations that include infrared spectra are highlighted: spectra alone reach 84.0 percent and the two best combinations 92.0 percent." width="720">
+</picture>
 
-## 📁 Project Structure
+<sub>Test accuracy of the seven modality combinations on 25 patients, redrawn from Table II of the paper.</sub>
 
+</div>
+
+## At a glance
+
+| Item | Detail |
+|---|---|
+| Task | Classify patients as psoriatic arthritis (PsA) or psoriasis (PsO) from five clinical variables, five infrared-spectral features and a scanning electron microscopy (SEM) image of the unaffected right middle fingernail. |
+| Cohort | 124 patients, split 79 / 20 / 25 into training, validation and test sets. |
+| Best result | 92.0% test accuracy for Clinical+Spectral and for Spectral+Image (Table II of the paper). |
+| Full model | 88.0% accuracy with all three modalities, below those two combinations. |
+| Single modalities | Spectral 84.0%, image 72.0%, clinical 52.0%. |
+| Code | PyTorch model and ablation script, SHAP and UMAP scripts, classical-model baselines and a statistical analysis. The patient data are not included. |
+
+The test set has 25 patients, so one patient corresponds to four percentage points. The paper names the moderate sample size and the need for external validation as limitations; see [Limitations](#limitations). Some settings in the code differ from the paper's description; the paper is the reference for the reported experiments.
+
+## Contents
+
+- [Overview](#overview)
+- [Method](#method)
+- [Data](#data)
+- [Results](#results)
+- [Installation and usage](#installation-and-usage)
+- [Repository layout](#repository-layout)
+- [Limitations](#limitations)
+- [Citation](#citation)
+- [Licence](#licence)
+- [Contact](#contact)
+
+## Overview
+
+Psoriatic arthritis develops in a share of patients with psoriasis, and telling the two conditions apart early matters for treatment. The authors ask whether fingernails that look unaffected already differ between the two groups. From each patient they took a small piece of the unaffected right middle fingernail, measured its keratin chemistry by micro-FTIR spectroscopy and its surface by scanning electron microscopy, and combined these with five clinical variables in a network called PsACasNet.
+
+The main experiment is an ablation over seven modality combinations. Combinations that include the infrared spectral features reach 84.0% accuracy or more, and those without reach 76.0% or less. The full three-modality network scores 88.0%, below the two best two-modality combinations (92.0%); the authors attribute this to redundancy and model complexity with limited data, and they do not test that explanation with a further experiment.
+
+## Method
+
+The paper describes three encoders and a two-stage fusion that goes from molecular to morphological to clinical information (Sections II-D and II-E).
+
+```mermaid
+flowchart LR
+    S["Spectral features (5)<br/>3-layer encoder, 16-d"] --> F1
+    I["SEM image 224 x 224<br/>EfficientNet-B0 and attention, 64-d"] --> F1
+    F1["Stage 1: biological fusion<br/>32-d"] --> F2
+    C["Clinical variables (5)<br/>2-layer encoder, 16-d"] --> F2
+    F2["Stage 2: clinical fusion"] --> O["PsA or PsO"]
 ```
-Psoriasis/
-├── code/
-│   ├── experiment/
-│   │   ├── multimodal_models/          # Deep learning multimodal fusion
-│   │   │   ├── enhanced_multimodal_fusion.py
-│   │   │   ├── shap_analysis.py
-│   │   │   ├── umap_visualization.py
-│   │   │   ├── enhanced_results/       # Model outputs and visualizations
-│   │   │   │   ├── models/            # Trained model checkpoints (.pth)
-│   │   │   │   ├── plots/             # Performance visualizations
-│   │   │   │   ├── attention_maps/    # Interpretability visualizations
-│   │   │   │   ├── reports/           # Detailed analysis reports
-│   │   │   │   └── shap_analysis/     # SHAP feature importance results
-│   │   │   ├── umap_visualizations/   # Feature space embeddings
-│   │   │   ├── research_paper_technical_details.md
-│   │   │   ├── detailed_model_architecture.md
-│   │   │   └── SHAP_README.md
-│   │   └── classical_models/          # Baseline ML models
-│   │       ├── clinical_classification.py
-│   │       └── results/               # Classical ML results
-│   └── statistical_analysis/          # Statistical tests and EDA
-│       ├── comprehensive_analysis.py
-│       └── results/                   # Statistical analysis outputs
-└── data/
-    ├── clinical_data.csv              # Merged clinical and spectral data
-    ├── PSAPSO.xlsx                    # Original spectral data
-    └── SEM/                           # Scanning Electron Microscopy images
-        ├── PSA/                       # Psoriatic Arthritis images
-        │   ├── 背面/                  # Dorsal side images
-        │   └── 腹面/                  # Ventral side images
-        └── PSO/                       # Psoriasis images
-            ├── 背面/
-            └── 腹面/
+
+<div align="center">
+  <img src="docs/assets/architecture.jpg" alt="Architecture diagram: an SEM image passes through EfficientNet-B0 and an attention block, spectral data through a three-layer encoder, clinical data through a two-layer encoder; spectral and image features meet in a biological fusion block, then join the clinical features in a clinical fusion block and a classification layer." width="900">
+  <br><sub>Figure 1 of the paper. Reproduced from the authors' paper, &copy; 2025 IEEE.</sub>
+</div>
+
+According to the paper, a two-layer network encodes the clinical values (5 to 32 to 16 units) and a three-layer network the spectral features (5 to 64 to 32 to 16 units). EfficientNet-B0, pretrained on ImageNet, encodes the SEM image, and an attention step weights the 1,280-dimensional vector before it is reduced to 64 values. In stage 1 the spectral and image vectors (16 + 64 = 80 values) are fused into a 32-dimensional representation, and in stage 2 that representation is combined with the clinical vector to give the prediction. The order is a design choice motivated by a molecular-to-clinical progression. The ablation tests whether adding modalities helps; it does not compare this fusion order with alternatives.
+
+The paper reports training with Adam (learning rate 1e-4) and cosine annealing, batch size 8, up to 200 epochs with early stopping (patience 20), and a loss that adds L2 and attention regularisation to binary cross-entropy.
+
+## Data
+
+Fingernail clippings were collected between November 2023 and August 2024 from healthy volunteers, from PsO patients with dermatologist-confirmed silvery scales, and from PsA patients diagnosed by the CASPAR criteria. The classification task compares the two patient groups; the healthy nails serve as the reference for the spectral calculations. Patients had been treatment-naive for three months, and those with comorbidities such as cancer, hepatitis, renal insufficiency or nail infection were excluded. The unaffected distal 1 to 3 mm of the nail was washed, dried and stored at &minus;20 &deg;C. Ethics approval was granted by Xiangya Hospital (#202308636).
+
+The model uses three kinds of input.
+
+- The clinical variables are gender, age, BMI, PASI and BSA.
+- The spectral features come from micro-FTIR in attenuated total reflectance mode: for the amide I and amide II bands a peak position (called "structure" in the code) and a band area (called "content"), plus a disulfide content.
+- The SEM images show the surface of the nail plate and are resized to 224 &times; 224 pixels.
+
+<div align="center">
+  <img src="docs/assets/cohort_features.jpg" alt="Ten panels comparing PsA and PsO: a stacked bar chart of gender, box plots with jittered points for age, BMI, PASI, BSA, and for the amide I and II structure and content and the disulfide content, each annotated with a test p value." width="900">
+  <br><sub>Figure 2 of the paper. PsA versus PsO for gender (A), age (B), BMI (C), PASI (D), BSA (E) and the five spectral features (F to J). &copy; 2025 IEEE.</sub>
+</div>
+
+The two groups do not differ in gender, age or BMI (p = 0.44, 0.78, 0.6). In Figure 2, BSA differs slightly (p = 0.035) and PASI does not (p = 0.16). Amide I content, amide II content and disulfide content differ strongly (p below 2.2 &times; 10<sup>&minus;16</sup>).
+
+**The patient data are not part of this repository**, and the paper does not state a data-availability policy. The scripts expect the following layout, in which `背面` and `腹面` are the dorsal and ventral image folders:
+
+```text
+data/
+├── clinical_data.csv
+└── SEM/
+    ├── PSA/
+    │   ├── 背面/<number>.tif      # dorsal side
+    │   └── 腹面/<number>.tif      # ventral side
+    └── PSO/
+        ├── 背面/<number>.tif
+        └── 腹面/<number>.tif
 ```
 
-## 🚀 Quick Start
+`clinical_data.csv` needs the columns `Patient_ID`, `Disease_Group` (`PSA` or `PSO`), `Gender` (numeric), `Age`, `BMI`, `PASI`, `BSA`, `Amide_Bond_1_Structure`, `Amide_Bond_1_Content`, `Amide_Bond_2_Structure`, `Amide_Bond_2_Content` and `Disulfide_Bond_Content`. The image file for a patient is found by removing the `Disease_Group` prefix from `Patient_ID`, so `Patient_ID` must be the group label followed by the file number. Patients without both a dorsal and a ventral image are skipped.
 
-### Prerequisites
+## Results
+
+**Ablation over modality combinations** (Table II of the paper; 25 test patients):
+
+| Modalities | Accuracy (%) | Precision (%) | Recall (%) | F1 (%) | AUC |
+|---|---:|---:|---:|---:|---:|
+| Clinical + Spectral | 92.0 | 93.8 | 93.8 | 93.8 | 0.993 |
+| Spectral + Image | 92.0 | 93.8 | 93.8 | 93.8 | 0.979 |
+| All three (PsACasNet) | 88.0 | 84.2 | 100.0 | 91.4 | 0.965 |
+| Spectral | 84.0 | 87.5 | 87.5 | 87.5 | 0.958 |
+| Clinical + Image | 76.0 | 72.7 | 100.0 | 84.2 | 0.819 |
+| Image | 72.0 | 71.4 | 93.8 | 81.1 | 0.646 |
+| Clinical | 52.0 | 64.3 | 56.2 | 60.0 | 0.514 |
+
+The paper does not state the class counts of the test set. The precision and recall values are consistent with 16 PsO and 9 PsA test patients and PsO as the positive class. On that reading, 92.0%, 88.0% and 84.0% are 23, 22 and 21 correct predictions out of 25, and their Wilson 95% intervals (75 to 98%, 70 to 96% and 65 to 94%) overlap, so the three best results cannot be told apart on this test set. These counts and intervals are derived from the table and are not reported in the paper.
+
+<div align="center">
+  <img src="docs/assets/results_overview.jpg" alt="Three-part figure: training and validation accuracy curves for the seven configurations, ROC curves for the seven configurations, and UMAP projections of clinical, spectral and combined features coloured by disease group." width="900">
+  <br><sub>Figure 3 of the paper. (A) Training and validation accuracy, (B) ROC curves, (C) UMAP of clinical, spectral and combined features. &copy; 2025 IEEE.</sub>
+</div>
+
+**Classical classifiers.** The paper also lists results for six classical classifiers (SVM 65.8%, down to a decision tree at 47.4%). The script and outputs for this experiment are in `classical_models/`.
+
+**Interpretation.** The paper reports a Spearman correlation of 0.84 between PASI and BSA and strong correlations among the spectral features, and the SHAP analysis in Figure 4B ranks the infrared-spectral features above the clinical variables.
+
+<div align="center">
+  <img src="docs/assets/interpretability.jpg" alt="Left, a correlation heatmap of nine clinical and spectral variables; right, a SHAP beeswarm plot ranking the amide II and disulfide content features above the clinical variables." width="900">
+  <br><sub>Figure 4 of the paper. (A) Spearman correlations among clinical and spectral variables, (B) SHAP values. &copy; 2025 IEEE.</sub>
+</div>
+
+## Installation and usage
+
+The full experiment was not re-run for this README because the patient data are not public. `requirements.txt` lists more packages than the scripts import (`grad-cam`, `efficientnet-pytorch` and `tqdm` are not used); the following are sufficient:
 
 ```bash
-# Python 3.8 or higher
-python --version
+git clone https://github.com/xiaoyanLi629/A-Multi-modal-Deep-Learning-Framework-for-Psoriasis-Diagnosis.git
+cd A-Multi-modal-Deep-Learning-Framework-for-Psoriasis-Diagnosis
 
-# CUDA-capable GPU (recommended)
-nvidia-smi
+pip install torch torchvision numpy pandas scikit-learn matplotlib seaborn pillow opencv-python
+
+# additional packages for the SHAP, UMAP and statistical scripts
+pip install shap umap-learn scipy openpyxl   # openpyxl is used by the statistical analysis to write .xlsx files
 ```
 
-### Installation
+The scripts default to a data folder three levels above the working directory (`../../../data`), which is the authors' layout. The simplest way to use your own copy is to pass the paths explicitly. Run from the repository root, with the data laid out as in [Data](#data):
 
-1. **Clone the repository**
 ```bash
-git clone <repository-url>
-cd Psoriasis
+python - <<'EOF'
+from enhanced_multimodal_fusion import MultiModalExperiment
+
+experiment = MultiModalExperiment(data_path="data", output_path="enhanced_results")
+experiment.run_complete_ablation_study()   # trains the seven modality combinations
+EOF
 ```
 
-2. **Set up environment** (choose one method)
+This writes checkpoints (`best_<mode>_model.pth`), plots, reports and `ablation_study_summary.csv` to `enhanced_results/`. EfficientNet-B0 weights are downloaded by torchvision on first use. The SHAP and UMAP scripts read those checkpoints:
 
-**Option A: Using pip**
 ```bash
-cd code/experiment/multimodal_models
-pip install -r requirements.txt
+python - <<'EOF'
+from shap_analysis import SHAPAnalyzer
+SHAPAnalyzer(data_path="data", model_path="enhanced_results/models").run_complete_analysis()
+
+from umap_visualization import UMAPVisualizer
+UMAPVisualizer(data_path="data", model_path="enhanced_results/models").run_complete_umap_analysis()
+EOF
 ```
 
-**Option B: Using conda**
+The classical baselines and the statistical analysis have their own folders and default paths; edit the `data_path` argument in each script or pass it to the class:
+
 ```bash
-conda create -n psoriasis python=3.8
-conda activate psoriasis
-pip install -r code/experiment/multimodal_models/requirements.txt
+cd classical_models && python clinical_classification.py
+cd statistical_analysis && python comprehensive_analysis.py
 ```
 
-3. **Install SHAP analysis dependencies** (optional)
-```bash
-pip install -r code/experiment/multimodal_models/requirements_shap.txt
+## Repository layout
+
+```text
+.
+├── enhanced_multimodal_fusion.py   # model, dataset, training, ablation over seven modality combinations
+├── shap_analysis.py                # SHAP for the tabular models (clinical, spectral, clinical + spectral)
+├── run_shap_analysis.py            # runner for shap_analysis.py with a dependency check
+├── umap_visualization.py           # UMAP of input features and of learned image features
+├── classical_models/               # six classical classifiers on the clinical variables, with results
+├── statistical_analysis/           # group comparisons and random forest on all ten variables, with results
+├── umap_visualizations/            # saved UMAP images
+├── SHAP_README.md                  # notes on the SHAP analysis
+├── generate_english_diagram.py     # script behind model_architecture.png and ablation_flow.png
+└── docs/assets/                    # images used in this README
 ```
 
-### Running the Models
+The trained checkpoints, ablation outputs, SHAP outputs and patient data are not stored in the repository. `research_paper_technical_details.md`, `detailed_model_architecture.md` and the architecture PNGs are earlier working drafts; the paper is the reference for the method and the results.
 
-#### 1. Classical Machine Learning Models
-```bash
-cd code/experiment/classical_models
-python clinical_classification.py
-```
+## Limitations
 
-#### 2. Hierarchical Multimodal Fusion Network
-```bash
-cd code/experiment/multimodal_models
-python enhanced_multimodal_fusion.py
-```
+- **A small test set.** There are 25 test patients from one split, and the Wilson intervals of the three best configurations overlap. The authors themselves name the moderate sample size and the need for external validation as limitations.
+- **The full model is not the best.** The three-modality network scores below two two-modality combinations, and no other fusion design is compared, so the results do not show that the hierarchical molecular-to-clinical design is better than simpler fusion.
+- **Group differences, not a diagnostic test.** The results are group-level differences in a cohort collected in one study period. The paper does not evaluate use in a clinical workflow, and the authors list data expansion and external validation as future work.
+- **Reproducibility.** The patient data are not available in this repository. Some settings in the code differ from the paper's description; the paper is the reference for the reported experiments.
 
-#### 3. SHAP Feature Importance Analysis
-```bash
-cd code/experiment/multimodal_models
-python run_shap_analysis.py
-```
+## Citation
 
-#### 4. UMAP Feature Space Visualization
-```bash
-cd code/experiment/multimodal_models
-python umap_visualization.py
-```
-
-#### 5. Statistical Analysis
-```bash
-cd code/statistical_analysis
-python comprehensive_analysis.py
-```
-
-## 📊 Results Summary
-
-### Ablation Study Performance
-
-| Configuration | Accuracy | Precision | Recall | F1-Score | AUC | Parameters |
-|---------------|----------|-----------|--------|----------|-----|------------|
-| **Clinical+Spectral** | **92.0%** | **93.8%** | **93.8%** | **93.8%** | **0.993** | 2.71K |
-| **Spectral+Image** | **92.0%** | **93.8%** | **93.8%** | **93.8%** | **0.979** | 4.06M |
-| Tri-Modal | 88.0% | 84.2% | 100.0% | 91.4% | 0.965 | 4.06M |
-| Spectral-only | 84.0% | 87.5% | 87.5% | 87.5% | 0.958 | 2.13K |
-| Clinical+Image | 76.0% | 72.7% | 100.0% | 84.2% | 0.819 | 4.06M |
-| Image-only | 72.0% | 71.4% | 93.8% | 81.1% | 0.646 | 4.06M |
-| Clinical-only | 52.0% | 64.3% | 56.2% | 60.0% | 0.514 | 0.58K |
-
-### Key Findings
-
-- **Spectral features demonstrate exceptional discriminative power**, achieving 84% accuracy independently
-- **Optimal bi-modal configurations** achieve 92% accuracy with either Clinical+Spectral or Spectral+Image
-- **Hierarchical fusion validated** with 88% accuracy for tri-modal integration
-- **Molecular biomarkers dominate**: SHAP analysis reveals disulfide content (oxidative stress) as the most important feature
-
-## 🔬 Methodology
-
-### Network Architecture
-
-The hierarchical multimodal fusion network implements a two-stage integration strategy:
-
-**Stage 1: Biological Fusion**
-- Combines spectral (molecular) and image (morphological) features
-- Represents molecular → morphological disease progression
-
-**Stage 2: Clinical Integration**
-- Integrates biological features with clinical phenotypes
-- Models biological processes → clinical manifestations
-
-### Technical Highlights
-
-- **Modality-Specific Encoders**: Optimized for each data type
-- **Cross-Modal Attention**: Interpretable feature weighting
-- **Transfer Learning**: EfficientNet-B0 for image processing
-- **Comprehensive Evaluation**: 7-configuration ablation study
-
-## 📈 Visualizations
-
-The project generates comprehensive visualizations including:
-
-- **Performance Metrics**: Confusion matrices, ROC curves, training dynamics
-- **Attention Maps**: Grad-CAM visualizations showing diagnostic focus regions
-- **Feature Importance**: SHAP analysis and traditional feature importance
-- **Feature Spaces**: UMAP embeddings for all modalities
-- **Statistical Analysis**: Distribution plots, correlation heatmaps
-
-## 📖 Documentation
-
-Detailed technical documentation is available:
-
-- **[Research Paper Technical Details](code/experiment/multimodal_models/research_paper_technical_details.md)**: Complete methodology, results, and discussion
-- **[Detailed Model Architecture](code/experiment/multimodal_models/detailed_model_architecture.md)**: Network specifications and implementation details
-- **[SHAP Analysis Guide](code/experiment/multimodal_models/SHAP_README.md)**: Feature importance interpretation
-- **[Multimodal Models README](code/experiment/multimodal_models/README.md)**: Comprehensive implementation guide
-- **[Classical Models README](code/experiment/classical_models/README.md)**: Baseline methods documentation
-
-## 💾 Dataset
-
-### Dataset Specifications
-
-- **Total Samples**: 124 cases (after quality control)
-- **Class Distribution**: 
-  - PSA (Psoriatic Arthritis): 46 cases (37.1%)
-  - PSO (Psoriasis): 78 cases (62.9%)
-- **Data Split**: 
-  - Training: 79 cases (63.7%)
-  - Validation: 20 cases (16.1%)
-  - Testing: 25 cases (20.2%)
-
-### Data Modalities
-
-1. **Clinical Features** (5 dimensions):
-   - Gender, Age, BMI, PASI, BSA
-
-2. **Spectral Features** (5 dimensions):
-   - Amide Bond I/II Structure and Content
-   - Disulfide Bond Content
-
-3. **SEM Images**:
-   - Resolution: 224×224 pixels
-   - Magnification: 5000×
-   - Pairs: Dorsal and ventral side images
-
-## 🛠️ Technical Requirements
-
-### Hardware
-- **GPU**: NVIDIA GPU with 8GB+ VRAM (Tesla V100 recommended)
-- **CPU**: Multi-core processor (Intel Xeon or AMD EPYC)
-- **RAM**: 32GB+ system memory
-- **Storage**: 100GB+ SSD space
-
-### Software
-- Python 3.8+
-- PyTorch 1.12+
-- CUDA 11.6+ (for GPU acceleration)
-- See `requirements.txt` for complete dependencies
-
-## 🧪 Experiments
-
-### 1. Classical Machine Learning Baseline
-- Random Forest, SVM, Logistic Regression, XGBoost
-- 5-fold cross-validation
-- Comprehensive performance comparison
-
-### 2. Deep Learning Multimodal Fusion
-- 7 ablation configurations (unimodal, bimodal, trimodal)
-- Attention-based interpretability
-- Extensive training dynamics analysis
-
-### 3. Statistical Analysis
-- Normality tests (Shapiro-Wilk)
-- Group comparisons (t-test, Mann-Whitney U)
-- Correlation analysis
-- Feature distribution analysis
-
-### 4. SHAP Explainability Analysis
-- Model-agnostic feature importance
-- Cross-modal importance comparison
-- Biological biomarker discovery
-
-## 📊 Key Innovations
-
-1. **Biologically-Inspired Hierarchical Fusion**
-   - Mirrors disease progression: molecular → morphological → clinical
-   - Prevents clinical feature overshadowing of subtle biological signals
-
-2. **Systematic Ablation Study**
-   - Comprehensive evaluation of all modal combinations
-   - Quantitative modal contribution analysis
-   - Statistical significance testing
-
-3. **Multi-Level Interpretability**
-   - Grad-CAM attention visualization
-   - SHAP feature importance analysis
-   - Expert validation of attention patterns
-
-4. **Optimal Performance-Efficiency Balance**
-   - Clinical+Spectral: 92% accuracy with only 2.71K parameters
-   - Faster inference than image-based models
-   - Suitable for resource-constrained deployment
-
-## 📝 Publications and Citation
-
-If you use this code or methodology in your research, please cite:
+If you use this work, please cite the paper:
 
 ```bibtex
-@article{psoriasis_multimodal_2024,
-  title={Hierarchical Multimodal Fusion Network for Psoriatic Condition Classification},
-  author={Research Team},
-  journal={Under Review},
-  year={2024},
-  note={GitHub: https://github.com/your-repo/psoriasis-multimodal}
+@inproceedings{li2025psacasnet,
+  author    = {Li, Xiaoyan and Liu, RuiZhen and Jiang, Cuicui and Chen, Zijing and Lahr, Rebecca and Kuang, YeHong and Xu, Liwen},
+  title     = {A Multi-modal Deep Learning Framework for Psoriasis Diagnosis by Integrating Unaffected Fingernail Morphology and Clinical Indicators},
+  booktitle = {2025 IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  pages     = {1048--1053},
+  year      = {2025},
+  publisher = {IEEE},
+  address   = {Wuhan, China},
+  doi       = {10.1109/BIBM66473.2025.11357204}
 }
 ```
 
-## 🔬 Scientific Contributions
+## Licence
 
-### Methodological Innovations
-- First systematic application of hierarchical fusion to dermatological diagnosis
-- Novel cross-modal attention mechanism for medical multimodal learning
-- Comprehensive ablation methodology for modal contribution quantification
+The repository does not yet contain a licence file for the code, so no licence is granted by default. The figures reproduced from the paper are &copy; 2025 IEEE.
 
-### Clinical Impact
-- Performance comparable to expert dermatologist agreement (κ = 0.84)
-- Interpretable AI suitable for clinical deployment
-- Potential for diagnostic standardization and reduced variability
+## Contact
 
-### Biological Insights
-- Oxidative stress (disulfide content) identified as primary molecular discriminator
-- Protein structural modifications (amide bonds) as key biomarkers
-- Molecular features superior to traditional clinical assessments
-
-## 🎓 Use Cases
-
-### Research Applications
-- **Dermatology Research**: Disease classification and biomarker discovery
-- **Multimodal AI Development**: Reference architecture for medical applications
-- **Explainable AI**: Case study in interpretable medical AI
-
-### Clinical Applications
-- **Primary Care Screening**: Fast spectral+clinical analysis
-- **Specialist Diagnosis**: Full tri-modal analysis for complex cases
-- **Telemedicine**: Remote diagnosis with local imaging facilities
-- **Medical Education**: Attention visualization for training
-
-## 🛣️ Roadmap
-
-### Completed ✅
-- [x] Data collection and preprocessing
-- [x] Classical ML baseline implementation
-- [x] Hierarchical multimodal fusion network
-- [x] Comprehensive ablation study
-- [x] Attention visualization
-- [x] SHAP feature importance analysis
-- [x] UMAP feature space visualization
-- [x] Statistical analysis
-- [x] Research paper documentation
-
-### Future Work 🔮
-- [ ] Multi-center validation study
-- [ ] Vision Transformer integration
-- [ ] Few-shot learning adaptation
-- [ ] Real-time clinical deployment system
-- [ ] Mobile edge computing implementation
-- [ ] Federated learning framework
-- [ ] Extended disease domain applications
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit pull requests or open issues for:
-- Bug reports
-- Feature requests
-- Documentation improvements
-- Performance optimizations
-
-## 📧 Contact
-
-For questions, collaborations, or issues:
-- **Email**: [xiaoyanli629@tsinghua.edu.cn]
-- **Issues**: [GitHub Issues](https://github.com/your-repo/psoriasis-multimodal/issues)
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- Medical Center Dermatology and Rheumatology Departments for data collection
-- Board-certified dermatologists and rheumatologists for expert annotations
-- Institutional Review Board for ethical approval
-- Open-source community for tools and libraries (PyTorch, SHAP, scikit-learn)
-
-## 📚 Related Work
-
-### Classical ML for Dermatology
-- Wang et al. (2023): Clinical + Image multimodal approach (78.5% accuracy)
-- Liu et al. (2022): Image-only classification (81.2% accuracy)
-- Chen et al. (2023): Clinical + Spectral analysis (85.7% accuracy)
-
-### Our Improvement
-- **+6.3% accuracy** over best comparable method
-- **Enhanced interpretability** through multi-modal attention
-- **Biological grounding** via hierarchical fusion
-- **Comprehensive evaluation** with systematic ablation
-
-## ⚙️ Advanced Features
-
-### Model Configurations
-- **7 Ablation Modes**: Supports all unimodal, bimodal, and trimodal combinations
-- **Flexible Architecture**: Easy to extend to new modalities or diseases
-- **Pretrained Backbones**: EfficientNet-B0 with ImageNet initialization
-
-### Analysis Tools
-- **Attention Visualization**: Grad-CAM heatmaps
-- **SHAP Analysis**: Feature importance and contribution
-- **UMAP Embeddings**: Feature space visualization
-- **Statistical Testing**: McNemar's test, correlation analysis
-
-### Training Features
-- **Early Stopping**: Prevents overfitting (patience: 50 epochs)
-- **Learning Rate Scheduling**: ReduceLROnPlateau
-- **Data Augmentation**: Random flips, rotations for images
-- **Batch Normalization**: Stable training across all layers
-- **Stratified Sampling**: Maintains class balance
-
-## 🔍 Model Performance Details
-
-### Clinical+Spectral Configuration (Best)
-- **Accuracy**: 92.0%
-- **Precision**: 93.8%
-- **Recall**: 93.8%
-- **F1-Score**: 93.8%
-- **AUC**: 0.993
-- **Parameters**: 2.71K
-- **Training Time**: 5.8 minutes
-- **Inference Time**: 0.04ms per sample
-
-### Spectral Feature Importance (SHAP Analysis)
-1. **Disulfide Content**: 0.1799 (oxidative stress marker)
-2. **Amide Content 2**: 0.1057 (protein content)
-3. **Amide Content 1**: 0.0725 (protein structure)
-
-### Clinical Feature Importance (SHAP Analysis)
-1. **BSA**: 0.0267 (body surface area affected)
-2. **Age**: 0.0239 (patient age)
-3. **BMI**: 0.0162 (body mass index)
-
-## 🏥 Clinical Relevance
-
-### Diagnostic Performance
-- **Sensitivity**: 93.8% (excellent disease detection)
-- **Specificity**: 90.9% (low false positive rate)
-- **PPV**: 93.8% (high confidence in positive predictions)
-- **NPV**: 90.9% (reliable disease exclusion)
-
-### Interpretability
-- **Attention maps** correlate with expert annotations (IoU = 0.73, r = 0.82)
-- **SHAP values** reveal biologically plausible feature contributions
-- **Explainable predictions** suitable for clinical decision support
-
-## 🔬 Reproducibility
-
-### Random Seed Control
-```python
-torch.manual_seed(42)
-np.random.seed(42)
-torch.backends.cudnn.deterministic = True
-```
-
-### Model Checkpointing
-All best models saved with:
-- Model state dictionary
-- Optimizer state
-- Training configuration
-- Performance metrics
-
-### Evaluation Protocol
-- Stratified train/val/test split
-- 5-fold cross-validation
-- Statistical significance testing
-- Independent test set evaluation
-
-## 📖 Getting Started Guide
-
-### For Researchers
-1. Read [research_paper_technical_details.md](code/experiment/multimodal_models/research_paper_technical_details.md)
-2. Review [detailed_model_architecture.md](code/experiment/multimodal_models/detailed_model_architecture.md)
-3. Explore ablation study results in `enhanced_results/`
-
-### For Developers
-1. Check [multimodal models README](code/experiment/multimodal_models/README.md)
-2. Examine `enhanced_multimodal_fusion.py` implementation
-3. Run experiments and modify hyperparameters
-
-### For Clinicians
-1. Review attention visualizations in `enhanced_results/attention_maps/`
-2. Examine SHAP analysis for feature importance
-3. Understand clinical validation metrics
-
-## 🌟 Highlights
-
-- ⚡ **Efficient Architecture**: Best model uses only 2.71K parameters
-- 🎯 **High Accuracy**: 92% classification accuracy, 0.993 AUC
-- 🔍 **Interpretable**: Attention maps and SHAP values
-- 🧬 **Biologically Grounded**: Hierarchical fusion mirrors disease progression
-- 📊 **Comprehensive**: 7 configurations, multiple analysis tools
-- 🏥 **Clinically Relevant**: Performance comparable to expert agreement
-
-## 📞 Support
-
-For technical support:
-1. Check the relevant README files in each module
-2. Review the troubleshooting sections
-3. Open an issue on GitHub
-4. Contact the research team
-
----
-
-**Version**: 2.0  
-**Last Updated**: November 2025  
-**Status**: Active Development  
-**Platform**: Linux, macOS, Windows (with CUDA)
-
-
+Questions and bug reports are welcome as [GitHub issues](https://github.com/xiaoyanLi629/A-Multi-modal-Deep-Learning-Framework-for-Psoriasis-Diagnosis/issues). The corresponding authors of the paper are Liwen Xu and YeHong Kuang. The project page is <https://lixiaoyan629.com/projects/psoriasis/>.

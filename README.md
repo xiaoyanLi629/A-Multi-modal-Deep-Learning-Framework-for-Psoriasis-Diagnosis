@@ -18,12 +18,12 @@
 
 <picture>
   <source srcset="docs/assets/hero.webp" type="image/webp">
-  <img src="docs/assets/hero.gif" alt="Animated explainer in four parts. First, a schematic fingertip from which a nail clipping is taken, and the question whether fingernails that look unaffected already differ between psoriatic arthritis and psoriasis. Second, the three kinds of data for one patient: an SEM image of the nail surface, an infrared spectrum and five clinical variables. Third, the PsACasNet architecture: three encoders whose outputs are fused in two stages, 80 values to 32 and then 48 values to one probability. Fourth, Table II of the paper as rows of 25 dots for the seven modality combinations: spectra alone 84.0 percent, the two best pairs 92.0 percent, all three 88.0 percent." width="720">
+  <img src="docs/assets/hero.gif" alt="Animated explainer in four steps. First, the three measurements taken from one nail clipping: an SEM image of the nail surface, an infrared spectrum and five clinical values, as printed in Figure 1 of the paper. Second, the five spectral features read from the amide I, amide II and disulfide bands, and the panels of Figure 2 that compare them between the two groups. Third, the network drawn from the code in this repository, with the name, width and parameter count of each module, from an EfficientNet-B0 trunk to two fusion stages and one probability. Fourth, Table II for the 25 test patients, seven configurations with their accuracy and a 95 percent interval, next to the ROC curves of Figure 3B."" width="720">
 </picture>
 
-<sub>The question, the data, the model and the result (Table II of the paper, 25 test patients). The SEM image, the spectrum and the example clinical values are those printed in Figure 1 of the paper; the fingertip and the shapes of the networks are schematic.</sub>
+<sub>The sample, the inputs, the network and the test result (Table II of the paper, 25 test patients). The SEM image, the spectrum, the example clinical values, the panels of Figure 2 and the ROC curves are crops of the paper&#39;s own figures, as printed. Module names, widths and parameter counts were counted from the code in this repository, and the 95% intervals were calculated for this page. No activation or prediction is shown, because the trained weights and the patient data are not public.</sub>
 
-<sub>The <a href="https://lixiaoyan629.com/projects/psoriasis/">project page</a> has the interactive figures: a switchboard of the seven modality combinations and a map of the five spectral features on the spectrum.</sub>
+<sub>The <a href="https://lixiaoyan629.com/projects/psoriasis/">project page</a> has the interactive figures: a switchboard of the seven modality combinations, with intervals and parameter counts, and the five spectral features placed on the spectrum printed in Figure 1.</sub>
 
 </div>
 
@@ -82,17 +82,17 @@ According to the paper, a two-layer network encodes the clinical values (5 to 32
 <div align="center">
   <picture>
     <source srcset="docs/assets/image_encoder.webp" type="image/webp">
-    <img src="docs/assets/image_encoder.gif" alt="Animation of the image encoder: an SEM image of a nail surface passes through EfficientNet-B0, drawn as four stacks of progressively coarser feature maps, is pooled to a grid of 1,280 cells, weighted by an attention step and reduced by a linear layer to 64 cells." width="720">
+    <img src="docs/assets/image_encoder.gif" alt="Animation of the image branch in three steps. The SEM image printed in Figure 1 is resized to a square and becomes an array of 3 by 224 by 224 numbers. The nine stages of EfficientNet-B0 are drawn to scale as slabs whose height is the side of the feature map (224 down to 7) and whose width is the number of channels (3 up to 1,280), with the parameter count of each stage. The 1,280 pooled values then feed two small networks, a gate ending in a sigmoid and a projection, whose 64 outputs are multiplied. The cells are empty; no activations are shown."" width="720">
   </picture>
-  <br><sub>The image encoder (Section II-D, Equations 4 to 6). The SEM image is the one printed in Figure 1 of the paper; the feature maps, the shading of the cells and the attention weights are schematic.</sub>
+  <br><sub>The image branch as released in the code (lines 89 to 105 and 226 to 231 of enhanced_multimodal_fusion.py; Section II-D and Figure 1 of the paper). The picture is the SEM image printed in Figure 1. Layer names, tensor shapes and parameter counts were counted by building the model class with random weights; no activation, weight or prediction is shown.</sub>
 </div>
 
 <div align="center">
   <picture>
     <source srcset="docs/assets/fusion.webp" type="image/webp">
-    <img src="docs/assets/fusion.gif" alt="Animation of the two fusion stages: a column of 80 cells, 64 from the image and 16 from the spectrum, narrows to 48 and then 32 cells; 16 clinical cells join them to make 48, which narrow to 24, 8 and 1, ending in a sigmoid and a probability of PsA or PsO." width="720">
+    <img src="docs/assets/fusion.gif" alt="Animation of the two fusion stages and of the parameter counts, in three steps. Rows of empty cells show the widths: 64 image values and 16 spectral values make 80, narrowed to 48 and to 32 in stage 1; 32 values and 16 clinical values make 48, narrowed to 24, to 8 and to one number in stage 2. A last step shows how the 4,362,885 parameters of the network are shared among its seven modules."" width="720">
   </picture>
-  <br><sub>The two fusion stages, one cell per feature, with the widths given in Equation 7 and Figure 1 of the paper: 80 to 48 to 32 in stage 1, then 32 + 16 = 48 to 24 to 8 to 1 in stage 2. The shading of the cells is schematic.</sub>
+  <br><sub>The two fusion stages with the widths of the released code, one cell per value: 80 to 48 to 32 in stage 1 and 32 + 16 = 48 to 24 to 8 to 1 in stage 2 (Equations 7 and 8 and Figure 1 of the paper). Parameter counts were counted from the code; the cells are empty because no activations are available.</sub>
 </div>
 
 The paper reports training with Adam (learning rate 1e-4) and cosine annealing, batch size 8, up to 200 epochs with early stopping (patience 20), and a loss that adds L2 and attention regularisation to binary cross-entropy.
